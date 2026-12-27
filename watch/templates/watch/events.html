@@ -1,0 +1,66 @@
+{% extends "watch/base.html" %}
+{% block title %}FloodWatch · Flood events{% endblock %}
+{% block content %}
+<section class="wrap page-intro">
+  <p class="eyebrow">Study events</p>
+  <h1>The 20 rain-related floods used to train and test the model.</h1>
+  <p class="lede">Each row comes from the Global Flood Database catalog. The catalog location is a point for the event, not the full flooded area. Events that began on or after 1 January 2014 were held out for testing.</p>
+</section>
+
+<section class="wrap section">
+  {% if events %}
+    <p class="fine table-hint">On a narrow screen, scroll the table sideways to see cause, location, and whether the event was used for training or testing.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Began</th>
+            <th>Ended</th>
+            <th>Days</th>
+            <th>Recorded cause</th>
+            <th>Severity</th>
+            <th>Catalog location</th>
+            <th>Split</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td>{{ event.ID }}</td>
+              <td>{{ event.Began|date:"j M Y" }}</td>
+              <td>{{ event.Ended|date:"j M Y" }}</td>
+              <td>{{ event.duration_days }}</td>
+              <td>{{ event.MainCause }}</td>
+              <td>{{ event.Severity }}</td>
+              <td>{{ event.lat|floatformat:2 }}, {{ event.long|floatformat:2 }}</td>
+              <td>
+                {% if event.is_test %}
+                  <span class="pill pill-test">Test</span>
+                {% else %}
+                  <span class="pill">Train</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">No events are available. Run the notebook so <code>bangladesh_rain_events.csv</code> is saved.</div>
+  {% endif %}
+</section>
+
+<section class="wrap section split">
+  <div>
+    <p class="eyebrow">Held-out events</p>
+    <h2>Testing used floods the model had not seen.</h2>
+    <p>The test events are 4178, 4382, 4459, and 4508. Event 4508 began on 10 August 2017 and is the event shown in the sample map. Keeping whole events on one side of the split stops the model from learning a place in training and then being scored on the same flood.</p>
+    <p class="fine">Severity is the catalog value. It is shown here for context and was not used as a model input.</p>
+  </div>
+  <figure class="figure-card">
+    <img src="{% url 'figure' 'flood_event_frequency.png' %}" alt="Chart of how often flood events occurred in the study years.">
+    <figcaption>Flood events across the study years.</figcaption>
+  </figure>
+</section>
+{% endblock %}

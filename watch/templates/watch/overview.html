@@ -1,0 +1,113 @@
+{% extends "watch/base.html" %}
+{% block title %}FloodWatch · Overview{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Mapped floods in Bangladesh</p>
+      <h1>See how rainfall, low ground, and earlier floods line up with satellite flood maps.</h1>
+      <p class="lede">FloodWatch uses real public maps from 20 rain-related flood events. You can score one place with the saved Random Forest, then compare that score with what the maps and rainfall actually showed.</p>
+      <div class="hero-actions">
+        <a class="button" href="{% url 'assess' %}">Assess a place</a>
+        <a class="button button-quiet" href="{% url 'model' %}">Read the model results</a>
+      </div>
+    </div>
+    <aside class="hero-note">
+      <p class="eyebrow">What a score means</p>
+      <p>The model returns flooded or not flooded for one set of measured inputs. A flooded result means the inputs look like places that were mapped as flooded in this study. It does not mean a flood is happening now.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap section">
+  {% if error %}
+    <div class="alert" role="alert">The study tables could not be loaded. {{ error }}</div>
+  {% elif stats %}
+    <div class="stat-grid">
+      <article>
+        <p class="stat-value">{{ stats.event_count }}</p>
+        <p class="stat-label">Rain-related flood events kept for the study</p>
+      </article>
+      <article>
+        <p class="stat-value">{{ stats.sample_rows|floatformat:0 }}</p>
+        <p class="stat-label">Sampled places used for training and testing</p>
+      </article>
+      <article>
+        <p class="stat-value">{{ stats.flood_share }}%</p>
+        <p class="stat-label">Share of the study sample mapped as flooded</p>
+      </article>
+      <article>
+        <p class="stat-value">{{ stats.forest_recall }}</p>
+        <p class="stat-label">Random Forest recall on events from 2014 onward</p>
+      </article>
+    </div>
+  {% endif %}
+</section>
+
+<section class="wrap section split">
+  <div>
+    <p class="eyebrow">What the sample showed</p>
+    <h2>Flooded places were wetter in the week before, and usually lower.</h2>
+    {% if stats %}
+      <dl class="finding-list">
+        <div>
+          <dt>Median rain in the previous 7 days</dt>
+          <dd>{{ stats.median_rain_flooded }} mm at flooded places, {{ stats.median_rain_dry }} mm at places not mapped as flooded</dd>
+        </div>
+        <div>
+          <dt>Median elevation</dt>
+          <dd>{{ stats.median_elev_flooded }} m at flooded places, {{ stats.median_elev_dry }} m at places not mapped as flooded</dd>
+        </div>
+        <div>
+          <dt>Strongest single relationship</dt>
+          <dd>Earlier mapped floods. A place that flooded before was more often flooded again in this sample.</dd>
+        </div>
+      </dl>
+    {% endif %}
+    <p class="fine">A place marked not flooded was not observed as flooded in that event. Cloud cover and unmapped ground were left out, so those places were not treated as dry.</p>
+  </div>
+  <figure class="figure-card">
+    <img src="{% url 'figure' 'event_4508_sample_map.png' %}" alt="Sampled places from the August 2017 flood event, colored by whether they were mapped as flooded.">
+    <figcaption>Sampled places from the August 2017 event. Blue points were mapped as flooded.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap section">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">How to use the site</p>
+      <h2>Three ways into the same study.</h2>
+    </div>
+  </div>
+  <div class="path-grid">
+    <a class="path-card" href="{% url 'assess' %}">
+      <span>01</span>
+      <h3>Assess a place</h3>
+      <p>Enter coordinates, rainfall, elevation, and earlier mapped floods. Or load a real observation from August 2017.</p>
+    </a>
+    <a class="path-card" href="{% url 'events' %}">
+      <span>02</span>
+      <h3>Browse the events</h3>
+      <p>See the 20 events used in the notebook, with dates, recorded cause, and the catalog location.</p>
+    </a>
+    <a class="path-card" href="{% url 'model' %}">
+      <span>03</span>
+      <h3>Check the model</h3>
+      <p>Compare recall, precision, and the mistakes on flood events that were held out of training.</p>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section split">
+  <figure class="figure-card">
+    <img src="{% url 'figure' 'rainfall_vs_flood.png' %}" alt="Chart comparing rainfall before flooded and non-flooded places.">
+    <figcaption>Rainfall in the days before the event, split by the flood label.</figcaption>
+  </figure>
+  <div>
+    <p class="eyebrow">Limits worth keeping in view</p>
+    <h2>Local rain is only part of the flood story.</h2>
+    <p>In Bangladesh, flooding can also come from river water arriving from upstream, tides, and storm surge. Three Bangladesh events were left out of this model because their recorded causes were a dam or levee break, a tropical cyclone, or storm surge.</p>
+    <p>Rainfall comes from CHIRPS, which is coarser than the flood maps. Elevation comes from SRTM. The model was trained on historical events, so a new season can differ from this sample.</p>
+  </div>
+</section>
+{% endblock %}

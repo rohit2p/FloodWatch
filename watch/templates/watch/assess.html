@@ -1,0 +1,103 @@
+{% extends "watch/base.html" %}
+{% block title %}FloodWatch · Assess a place{% endblock %}
+{% block content %}
+<section class="wrap page-intro">
+  <p class="eyebrow">Model check</p>
+  <h1>Assess one place with the saved Random Forest.</h1>
+  <p class="lede">The model needs the same seven measurements used in the notebook. The study region is latitude 20.5 to 26.7 and longitude 88.0 to 92.7. Earlier mapped floods cannot be counted from coordinates alone, so enter that number yourself or load a real sample row.</p>
+</section>
+
+<section class="wrap assess-layout">
+  <div class="panel">
+    <h2>Measurements</h2>
+    <p class="fine">Start from a real row if you want a place the notebook already measured.</p>
+    <div class="example-list">
+      {% for example in examples %}
+        <button
+          class="example-button"
+          type="button"
+          data-example="{{ example.key }}"
+          data-latitude="{{ example.values.latitude }}"
+          data-longitude="{{ example.values.longitude }}"
+          data-rain1="{{ example.values.rain_prev_1d_mm }}"
+          data-rain3="{{ example.values.rain_prev_3d_mm }}"
+          data-rain7="{{ example.values.rain_prev_7d_mm }}"
+          data-elevation="{{ example.values.elevation_m }}"
+          data-history="{{ example.values.historical_flood_count }}"
+          data-observed="{{ example.observed }}"
+        >
+          <strong>{{ example.title }}</strong>
+          <span>Event {{ example.event_id }}, started {{ example.event_start }}. Observed: {{ example.observed }}.</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    <form method="post" class="assess-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="observed_label" id="observed_label" value="{{ observed|default:'' }}">
+
+      {% if form.non_field_errors %}
+        <div class="alert" role="alert">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="field-grid">
+        {% for field in form %}
+          {% if field.name != "observed_label" %}
+            <div class="field {% if field.errors %}has-error{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              <p class="hint">
+                {% if field.name == "latitude" %}Inside the study box, from 20.5 to 26.7.
+                {% elif field.name == "longitude" %}Inside the study box, from 88.0 to 92.7.
+                {% elif field.name == "rain_prev_1d_mm" %}Millimetres on the day before the flood start.
+                {% elif field.name == "rain_prev_3d_mm" %}Must be at least the previous-day total.
+                {% elif field.name == "rain_prev_7d_mm" %}Must be at least the 3-day total.
+                {% elif field.name == "elevation_m" %}SRTM height in metres. Low river land is often near 10 m.
+                {% elif field.name == "historical_flood_count" %}How many earlier mapped events flooded this place, from 0 to 14 in the sample.
+                {% endif %}
+              </p>
+              {% for error in field.errors %}
+                <p class="field-error">{{ error }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <button class="button" type="submit">Run the model</button>
+    </form>
+  </div>
+
+  <aside class="result-panel" aria-live="polite">
+    {% if result %}
+      <p class="eyebrow">Model result</p>
+      <p class="result-label result-{{ result.predicted }}">{{ result.predicted_label }}</p>
+      <p class="result-prob">Model probability for the flooded class: <strong>{{ result.probability_pct }}%</strong></p>
+      <div class="meter" aria-hidden="true"><span style="width: {{ result.probability_pct }}%"></span></div>
+      <p>Scored with {{ result.model_name }}. The class uses the model’s usual cutoff, so a place can be called flooded when the probability is a little above 50%, or not flooded when it is below.</p>
+      {% if observed %}
+        <p class="observed-note">The sample row you loaded was observed as <strong>{{ observed }}</strong>. A mismatch means the model missed this place, which the test scores also show can happen.</p>
+      {% endif %}
+      <dl class="result-inputs">
+        <div><dt>Latitude</dt><dd>{{ form.latitude.value }}</dd></div>
+        <div><dt>Longitude</dt><dd>{{ form.longitude.value }}</dd></div>
+        <div><dt>Previous day</dt><dd>{{ form.rain_prev_1d_mm.value }} mm</dd></div>
+        <div><dt>Previous 3 days</dt><dd>{{ form.rain_prev_3d_mm.value }} mm</dd></div>
+        <div><dt>Previous 7 days</dt><dd>{{ form.rain_prev_7d_mm.value }} mm</dd></div>
+        <div><dt>Elevation</dt><dd>{{ form.elevation_m.value }} m</dd></div>
+        <div><dt>Earlier floods</dt><dd>{{ form.historical_flood_count.value }}</dd></div>
+      </dl>
+    {% else %}
+      <p class="eyebrow">Result</p>
+      <h2>No place scored yet</h2>
+      <p>Fill the measurements, or load one of the August 2017 examples, then run the model. The result will show the predicted class and the flooded-class probability from the saved model.</p>
+      <ul class="plain-list">
+        <li>Recall mattered more than accuracy when the model was chosen.</li>
+        <li>On later events, the Random Forest found most flooded places and also marked some dry places as flooded.</li>
+        <li>This page does not look up live weather or issue a warning.</li>
+      </ul>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

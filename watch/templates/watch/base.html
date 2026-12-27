@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FloodWatch{% endblock %}</title>
+  <meta name="description" content="A study interface for mapped flood risk in Bangladesh, using rainfall, elevation, and earlier flood maps.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'watch/floodwatch.css' %}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{% url 'overview' %}">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>
+          <strong>FloodWatch</strong>
+          <small>Bangladesh flood study</small>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Primary">
+        {% for url_name, label in nav_items %}
+          <a href="{% url url_name %}" {% if request.resolver_match.url_name == url_name %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <strong>FloodWatch</strong>
+        <p>A student analysis of mapped floods, rainfall, and elevation in Bangladesh. The scores describe a saved model. They are not an official flood warning.</p>
+      </div>
+      <div>
+        <strong>Sources</strong>
+        <p>Global Flood Database, CHIRPS rainfall, and SRTM elevation. Places were matched by date and coordinates.</p>
+      </div>
+      <div>
+        <strong>Study window</strong>
+        <p>20 rain-related events from 2003 to 2017, inside longitude 88.0 to 92.7 and latitude 20.5 to 26.7.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="{% static 'watch/floodwatch.js' %}"></script>
+</body>
+</html>

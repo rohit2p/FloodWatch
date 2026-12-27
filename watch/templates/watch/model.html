@@ -1,0 +1,89 @@
+{% extends "watch/base.html" %}
+{% block title %}FloodWatch · Model results{% endblock %}
+{% block content %}
+<section class="wrap page-intro">
+  <p class="eyebrow">Evaluation</p>
+  <h1>The Random Forest was chosen for recall, then F1.</h1>
+  <p class="lede">Three models were trained on events before 2014 and scored on later events. Recall is the share of flooded places the model found. Precision is the share of flooded predictions that were actually flooded.</p>
+</section>
+
+<section class="wrap section">
+  {% if package_error %}
+    <div class="alert" role="alert">The saved model could not be opened. {{ package_error }}</div>
+  {% elif model_name %}
+    <p class="model-chip">Saved model: {{ model_name }}</p>
+  {% endif %}
+
+  {% if comparison %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Accuracy</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in comparison %}
+            <tr {% if row.model == model_name %}class="selected-row"{% endif %}>
+              <td>{{ row.model }}{% if row.model == model_name %} <span class="pill pill-test">Selected</span>{% endif %}</td>
+              <td>{{ row.accuracy|floatformat:3 }}</td>
+              <td>{{ row.precision|floatformat:3 }}</td>
+              <td>{{ row.recall|floatformat:3 }}</td>
+              <td>{{ row.f1|floatformat:3 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">Decision Tree recall was slightly higher. The selection rule kept a model when its recall was within 0.02 of the best recall and then preferred the higher F1. Random Forest met that rule.</p>
+  {% else %}
+    <div class="empty">Model comparison scores are missing. Run the notebook to recreate <code>outputs/model_comparison.csv</code>.</div>
+  {% endif %}
+</section>
+
+<section class="wrap section">
+  <p class="eyebrow">How to read the scores</p>
+  <h2>High recall still left mistakes.</h2>
+  <div class="finding-cards">
+    <article>
+      <h3>Found flooded places</h3>
+      <p>Random Forest recall was 0.949. On the test set it found 1,523 of 1,605 flooded sample rows and missed 82.</p>
+    </article>
+    <article>
+      <h3>Also raised false alarms</h3>
+      <p>Precision was 0.402. Many places called flooded had not been mapped as flooded. That is the cost of catching most flooded rows in an unbalanced sample.</p>
+    </article>
+    <article>
+      <h3>Most useful feature</h3>
+      <p>Earlier mapped flood count had the largest Random Forest importance. Elevation and location came next. Rainfall still mattered, but less than flood history.</p>
+    </article>
+  </div>
+  {% if importances %}
+    <div class="importance-list">
+      {% for item in importances %}
+        <div>
+          <span>{{ item.name }}</span>
+          <strong>{{ item.value }}</strong>
+          <div class="meter"><span style="width: {{ item.percent }}%"></span></div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if features %}
+    <p class="fine">Inputs, in the order the model expects: {% for name in features %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
+</section>
+
+<section class="wrap section figure-stack">
+  {% for name, caption in figures %}
+    <figure class="figure-card">
+      <img src="{% url 'figure' name %}" alt="{{ caption }}">
+      <figcaption>{{ caption }}</figcaption>
+    </figure>
+  {% endfor %}
+</section>
+{% endblock %}
