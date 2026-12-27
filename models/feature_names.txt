@@ -1,0 +1,7 @@
+latitude
+longitude
+rain_prev_1d_mm
+rain_prev_3d_mm
+rain_prev_7d_mm
+elevation_m
+historical_flood_count
